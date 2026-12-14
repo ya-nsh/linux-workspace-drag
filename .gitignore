@@ -1,0 +1,4 @@
+/backup-*/
+/schemas/gschemas.compiled
+*.log
+*.zip

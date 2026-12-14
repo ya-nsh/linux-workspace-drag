@@ -1,0 +1,7 @@
+<schemalist>
+  <schema id="org.gnome.shell.extensions.workspace-drag" path="/org/gnome/shell/extensions/workspace-drag/">
+    <key name="enabled" type="b"><default>true</default></key>
+    <key name="reverse" type="b"><default>false</default></key>
+    <key name="distance" type="i"><range min="40" max="200"/><default>90</default></key>
+  </schema>
+</schemalist>
