@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -19,7 +20,12 @@ export default class WorkspaceDrag extends Extension {
         this.panel.add_child(this.label);
         const menu = this.panel.menu;
         this.switches = new Map();
-        for (const [key, title] of [['enabled', 'Middle-button drag'], ['reverse', 'Reverse direction']]) {
+        this.desktopWindows = new WeakMap();
+        for (const [key, title] of [
+            ['enabled', 'Middle-button drag'],
+            ['reverse', 'Reverse horizontal direction'],
+            ['vertical', 'Vertical gestures'],
+        ]) {
             const item = new PopupMenu.PopupSwitchMenuItem(title, this.settings.get_boolean(key));
             item.connect('toggled', (_, value) => {
                 if (this.settings.get_boolean(key) !== value)
@@ -110,6 +116,7 @@ export default class WorkspaceDrag extends Extension {
         const oldEnabled = this.enabledDrag;
         this.enabledDrag = this.settings.get_boolean('enabled');
         this.reverse = this.settings.get_boolean('reverse');
+        this.vertical = this.settings.get_boolean('vertical');
         this.distance = this.settings.get_int('distance');
         this.drag = null;
         if (oldEnabled !== this.enabledDrag)
@@ -146,12 +153,37 @@ export default class WorkspaceDrag extends Extension {
         const dx = (x - drag.x) * (this.reverse ? 1 : -1);
         const dy = Math.abs(y - drag.y);
         if (!down || drag.count !== wm.n_workspaces || !drag.workspace.active ||
-            drag.monitor !== Main.layoutManager.primaryMonitor || (dy > 16 && dy > Math.abs(dx))) {
+            drag.monitor !== Main.layoutManager.primaryMonitor) {
             this.drag = null;
             return;
         }
-        if (Math.abs(dx) < this.distance || Math.abs(dx) < dy * 1.3)
+        // Lock the first clear direction. A diagonal or a change of axis
+        // must never turn one press into two different actions.
+        const ax = Math.abs(dx);
+        if (!drag.axis && Math.max(ax, dy) >= 16) {
+            if (dy >= ax * 1.3)
+                drag.axis = 'vertical';
+            else if (ax >= dy * 1.3)
+                drag.axis = 'horizontal';
+        }
+        if (Math.max(ax, dy) < this.distance)
             return;
+        if (!drag.axis || (drag.axis === 'vertical' ? dy < ax * 1.3 : ax < dy * 1.3)) {
+            this.drag = null;
+            return;
+        }
+        if (drag.axis === 'vertical') {
+            this.drag = null;
+            if (!this.vertical)
+                return;
+            if (y < drag.y) {
+                if (Main.sessionMode.hasOverview)
+                    Main.overview.show();
+            } else {
+                this.toggleDesktop(drag.workspace);
+            }
+            return;
+        }
 
         // Latch once per press, even at a boundary or if the pointer reverses.
         this.drag = null;
@@ -161,6 +193,29 @@ export default class WorkspaceDrag extends Extension {
         const target = wm.get_workspace_by_index(index);
         if (target && !target.active)
             this.activateInstantly(animation, drag.workspace.index(), target);
+    }
+
+    toggleDesktop(workspace) {
+        // Use stable IDs so closing or moving a window while the desktop
+        // is visible never leaves us calling methods on a stale window.
+        const windows = global.display.get_tab_list(Meta.TabList.NORMAL, workspace);
+        const hidden = this.desktopWindows.get(workspace);
+        const restore = windows.filter(w => w.minimized && hidden?.has(w.get_stable_sequence()));
+        this.desktopWindows.delete(workspace);
+        if (restore.length) {
+            for (const window of restore.reverse())
+                window.unminimize();
+            return;
+        }
+
+        const ids = new Set();
+        this.desktopWindows.set(workspace, ids);
+        for (const window of windows) {
+            if (!window.minimized && window.can_minimize() && window.showing_on_its_workspace()) {
+                window.minimize();
+                ids.add(window.get_stable_sequence());
+            }
+        }
     }
 
     activateInstantly(animation, start, target) {
@@ -191,6 +246,7 @@ export default class WorkspaceDrag extends Extension {
         this.settings.disconnect(this.settingsChanged);
         Main.overview.disconnect(this.showing);
         Main.overview.disconnect(this.hidden);
+        this.desktopWindows = null;
         this.switches.clear();
         this.panel.destroy();
         this.panel = this.settings = this.distances = this.label = this.idleMonitor = null;

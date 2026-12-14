@@ -1,8 +1,8 @@
 {
   "uuid": "workspace-drag@local",
   "name": "Workspace Drag",
-  "description": "Hold the middle mouse button and drag horizontally to switch workspaces instantly.",
+  "description": "Middle-drag sideways to switch workspaces, up for Overview, or down to show the desktop.",
   "shell-version": ["49"],
   "settings-schema": "org.gnome.shell.extensions.workspace-drag",
-  "version": 3
+  "version": 4
 }

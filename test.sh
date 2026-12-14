@@ -20,9 +20,19 @@ gsettings set org.gnome.desktop.wm.preferences num-workspaces 3
 export LIBGL_ALWAYS_SOFTWARE=1
 gnome-shell --headless --no-x11 --wayland-display=wayland-test --virtual-monitor 1280x720 >"$HOME/log" 2>&1 &
 pid=$!
-sleep 2; WAYLAND_DISPLAY=wayland-test zenity --info --text="Gesture test" --width=660 --height=440 &
+sleep 2
+WAYLAND_DISPLAY=wayland-test /usr/bin/python3 - << "PYGTK" &
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+windows = [Gtk.Window(title=name) for name in ("Already minimized", "Gesture test")]
+for window in windows:
+    window.set_default_size(660, 440)
+    window.show_all()
+Gtk.main()
+PYGTK
 trap "kill $pid 2>/dev/null || true" EXIT
-for i in {1..150}; do
+for i in {1..240}; do
     if grep -q "TEST DONE" "$HOME/log" || ! kill -0 "$pid"; then break; fi
     sleep .15
 done

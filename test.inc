@@ -19,7 +19,7 @@ function runTest(ext) {
             () => {}, () => check(name, expected));
     }
     drag('short', 564, 350, 1);
-    drag('vertical', 490, 510, 1);
+    drag('diagonal', 490, 460, 1);
     drag('boundary', 745, 350, 1);
     drag('left', 450, 350, 2);
     drag('right', 745, 350, 1);
@@ -55,6 +55,26 @@ function runTest(ext) {
     });
     drag('recovery', 410, 350, 1);
     steps.push(() => print('TEST', ext.switches.get('reverse').state ? 'PASS' : 'FAIL', 'settings-sync'));
+    const result = (name, ok) => print('TEST', ok ? 'PASS' : 'FAIL', name);
+    const testWindow = (title = 'Gesture test') => global.workspace_manager.get_active_workspace().list_windows()
+        .find(w => w.title === title);
+    const vertical = (y, name, predicate) => {
+        steps.push(() => move(600), () => button(Clutter.ButtonState.PRESSED),
+            () => move(605, y), () => button(Clutter.ButtonState.RELEASED),
+            () => {}, () => result(name, predicate()));
+    };
+    steps.push(() => ext.settings.set_boolean('vertical', false));
+    vertical(200, 'vertical-off', () => !Main.overview.visible && !ext.switches.get('vertical').state);
+    steps.push(() => ext.settings.set_boolean('vertical', true));
+    vertical(270, 'short-up', () => !Main.overview.visible);
+    vertical(200, 'overview', () => Main.overview.visible && !ext.timer);
+    steps.push(() => Main.overview.hide(), () => {}, () => {},
+        () => result('overview-exit', !Main.overview.visible && ext.timer));
+    steps.push(() => testWindow('Already minimized').minimize(), () => {}, () => {});
+    vertical(510, 'desktop', () => testWindow()?.minimized);
+    vertical(510, 'restore', () => testWindow()?.minimized === false);
+    steps.push(() => result('preserve-minimized', testWindow('Already minimized')?.minimized),
+        () => check('vertical-keeps-workspace', 1));
     steps.push(() => print('TEST DONE'));
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2400, () => {
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
