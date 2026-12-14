@@ -9,8 +9,8 @@ Switch workspaces instantly on GNOME Wayland by holding down your mouse wheel an
 Check your desktop with `gnome-shell --version` and `echo "$XDG_SESSION_TYPE"`. The installer needs Bash, Python 3 with PyGObject, and `glib-compile-schemas`.
 
 ```sh
-git clone https://github.com/ya-nsh/workspace-drag.git
-cd workspace-drag
+git clone https://github.com/ya-nsh/linux-workspace-drag.git
+cd linux-workspace-drag
 ./install.sh
 ```
 
@@ -33,7 +33,7 @@ Click the top bar indicator to pause, reverse direction, or choose **50, 90 or 1
 
 - If the indicator is missing, run `gnome-extensions info workspace-drag@local` after signing back in. If disabled, run `gnome-extensions enable workspace-drag@local`.
 - If dragging does nothing, check for a neighboring workspace in Overview and try the 50 px setting. Sampling pauses in Overview and after 1.5 seconds of inactivity. It resumes on input.
-- If you see **↔ !**, toggle middle-button drag off and back on. Include your GNOME version, session type, and steps to reproduce when [reporting a problem](https://github.com/ya-nsh/workspace-drag/issues).
+- If you see **↔ !**, toggle middle-button drag off and back on. Include your GNOME version, session type, and steps to reproduce when [reporting a problem](https://github.com/ya-nsh/linux-workspace-drag/issues).
 
 ## Remove
 
